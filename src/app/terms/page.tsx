@@ -11,8 +11,8 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms of service">
       <p className="mt-8">
-        These terms apply to lioncross.dev and to the LionCrossDev Meta app, which sends a client&apos;s
-        advertising data to the client&apos;s own work-management account. By using either one, you agree to
+        These terms apply to lioncross.dev and to our Meta app, which sends a client&apos;s
+        advertising data to the client&apos;s own Monday.com account. By using either one, you agree to
         these terms. If you have a signed agreement with us, that agreement wins where the two differ.
       </p>
       <LegalSection id="use" title="Using the app">
