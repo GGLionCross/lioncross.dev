@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
+import Link from "next/link";
 import { emailSchema, type EmailFormData } from "../../utils/schemas";
 
 export default function HeroSection() {
@@ -115,6 +116,13 @@ export default function HeroSection() {
               {isSubmitting ? "Submitting..." : isSubmitted ? "Thank you!" : "Get Started"}
             </button>
           </form>
+
+          <p className="-mt-4 mb-12 mx-auto w-fit max-w-md rounded-lg bg-gray-950/80 px-4 py-2 text-sm text-gray-100">
+            By submitting, you agree that we may email you about our services.{" "}
+            <Link href="/privacy" className="underline underline-offset-4 hover:text-pink-300">
+              Privacy policy
+            </Link>
+          </p>
 
           {/* Success message */}
           {isSubmitted && (
