@@ -3,6 +3,7 @@ name: Deploy Next.js site to Pages
 on:
   push:
     branches: ["main"]
+  workflow_dispatch: # deploy main whatever changed
 
 permissions:
   contents: read
@@ -14,6 +15,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which pushes deploy: all, unless everything that changed since the live
+  # commit is on the skip list in .github/deploy/needed.sh. The live commit is the
+  # last one whose deploy job succeeded. If this job cannot tell, or fails, the
+  # deploy runs. A manual run always deploys.
+  decide:
+    name: does this need a deploy?
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # past runs, to find the last successful deploy
+    outputs:
+      deploy: ${{ steps.needed.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          live=$(bash .github/deploy/live-sha.sh "$GITHUB_REPOSITORY" || true)
+          bash .github/deploy/needed.sh "$live" "$GITHUB_SHA" 2> >(tee -a "$GITHUB_STEP_SUMMARY" >&2) | tee -a "$GITHUB_OUTPUT"
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -25,6 +51,9 @@ jobs:
         with:
           node-version: 20
           cache: npm
+
+      - name: Test the deploy skip list
+        run: node --test .github/deploy/needed.test.mjs
 
       - name: Install dependencies
         run: npm ci
@@ -38,7 +67,12 @@ jobs:
           path: ./out
 
   deploy:
-    needs: build
+    needs: [build, decide]
+    # `decide` is skipped on a manual run and may fail; only its explicit "false"
+    # stops a deploy. !cancelled() lets this run anyway, so build is named here.
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      github.ref == 'refs/heads/main' && needs.decide.outputs.deploy != 'false'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
